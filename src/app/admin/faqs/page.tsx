@@ -37,6 +37,7 @@ export default function FaqsPage() {
   const [loading, setLoading] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [showForm, setShowForm] = useState(false)
+  const [editingFaq, setEditingFaq] = useState<FAQ | null>(null)
 
   function fetchFaqs() {
     const params = new URLSearchParams()
@@ -53,6 +54,22 @@ export default function FaqsPage() {
   useEffect(() => {
     fetchFaqs()
   }, [categoryFilter])
+
+  function handleEdit(faq: FAQ) {
+    setEditingFaq(faq)
+    setShowForm(true)
+  }
+
+  async function handleDelete(id: string, question: string) {
+    if (!confirm(`确定删除问题「${question.slice(0, 20)}...」吗？`)) return
+    const res = await fetch(`/api/faqs/${id}`, { method: 'DELETE' })
+    if (res.ok) fetchFaqs()
+  }
+
+  function handleFormClose(open: boolean) {
+    setShowForm(open)
+    if (!open) setEditingFaq(null)
+  }
 
   const categoryColorMap: Record<string, string> = {
     general: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -84,7 +101,7 @@ export default function FaqsPage() {
           </SelectContent>
         </Select>
 
-        <Button className="bg-blue-600 hover:bg-blue-700 ml-auto" onClick={() => setShowForm(true)}>
+        <Button className="bg-blue-600 hover:bg-blue-700 ml-auto" onClick={() => { setEditingFaq(null); setShowForm(true) }}>
           <Plus className="mr-1.5 h-4 w-4" />
           新增问题
         </Button>
@@ -135,10 +152,10 @@ export default function FaqsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-blue-600" title="编辑">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-blue-600" title="编辑" onClick={() => handleEdit(faq)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-red-600" title="删除">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-red-600" title="删除" onClick={() => handleDelete(faq.id, faq.question)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -157,7 +174,12 @@ export default function FaqsPage() {
         </div>
       )}
 
-      <FaqForm open={showForm} onOpenChange={setShowForm} onSuccess={fetchFaqs} />
+      <FaqForm
+        open={showForm}
+        onOpenChange={handleFormClose}
+        onSuccess={fetchFaqs}
+        initialData={editingFaq ?? undefined}
+      />
     </div>
   )
 }

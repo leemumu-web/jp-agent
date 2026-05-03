@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,12 +10,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
 
 interface CourseFormProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSuccess: () => void
+  initialData?: {
+    id: string
+    name: string
+    price: number
+    priceDisplay: string
+    description: string
+    targetAudience: string
+    duration: string
+    classSize: string | null
+    schedule: string | null
+    isFeatured: boolean
+  }
 }
 
 interface CourseFormData {
@@ -30,7 +41,7 @@ interface CourseFormData {
   isFeatured: boolean
 }
 
-const initialForm: CourseFormData = {
+const emptyForm: CourseFormData = {
   name: '',
   price: '',
   priceDisplay: '',
@@ -62,9 +73,29 @@ function FormField({
   )
 }
 
-export function CourseForm({ open, onOpenChange, onSuccess }: CourseFormProps) {
-  const [form, setForm] = useState<CourseFormData>(initialForm)
+export function CourseForm({ open, onOpenChange, onSuccess, initialData }: CourseFormProps) {
+  const [form, setForm] = useState<CourseFormData>(emptyForm)
   const [submitting, setSubmitting] = useState(false)
+
+  const isEdit = !!initialData
+
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        name: initialData.name,
+        price: String(initialData.price),
+        priceDisplay: initialData.priceDisplay,
+        description: initialData.description,
+        targetAudience: initialData.targetAudience,
+        duration: initialData.duration,
+        classSize: initialData.classSize || '',
+        schedule: initialData.schedule || '',
+        isFeatured: initialData.isFeatured,
+      })
+    } else {
+      setForm(emptyForm)
+    }
+  }, [initialData, open])
 
   function updateField(key: keyof CourseFormData, value: string | boolean) {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -77,20 +108,25 @@ export function CourseForm({ open, onOpenChange, onSuccess }: CourseFormProps) {
     }
     setSubmitting(true)
 
+    const body = {
+      ...form,
+      price: parseInt(form.price, 10),
+      classSize: form.classSize || null,
+      schedule: form.schedule || null,
+    }
+
     try {
-      const res = await fetch('/api/courses', {
-        method: 'POST',
+      const url = isEdit ? `/api/courses/${initialData!.id}` : '/api/courses'
+      const method = isEdit ? 'PUT' : 'POST'
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          price: parseInt(form.price, 10),
-          classSize: form.classSize || null,
-          schedule: form.schedule || null,
-        }),
+        body: JSON.stringify(body),
       })
 
       if (res.ok) {
-        setForm(initialForm)
+        setForm(emptyForm)
         onOpenChange(false)
         onSuccess()
       }
@@ -105,7 +141,7 @@ export function CourseForm({ open, onOpenChange, onSuccess }: CourseFormProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>新增课程</DialogTitle>
+          <DialogTitle>{isEdit ? '编辑课程' : '新增课程'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">

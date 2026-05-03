@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,6 +22,12 @@ interface FaqFormProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSuccess: () => void
+  initialData?: {
+    id: string
+    question: string
+    answer: string
+    category: string
+  }
 }
 
 interface FaqFormData {
@@ -30,15 +36,29 @@ interface FaqFormData {
   category: string
 }
 
-const initialForm: FaqFormData = {
+const emptyForm: FaqFormData = {
   question: '',
   answer: '',
   category: 'general',
 }
 
-export function FaqForm({ open, onOpenChange, onSuccess }: FaqFormProps) {
-  const [form, setForm] = useState<FaqFormData>(initialForm)
+export function FaqForm({ open, onOpenChange, onSuccess, initialData }: FaqFormProps) {
+  const [form, setForm] = useState<FaqFormData>(emptyForm)
   const [submitting, setSubmitting] = useState(false)
+
+  const isEdit = !!initialData
+
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        question: initialData.question,
+        answer: initialData.answer,
+        category: initialData.category,
+      })
+    } else {
+      setForm(emptyForm)
+    }
+  }, [initialData, open])
 
   function updateField(key: keyof FaqFormData, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -50,14 +70,17 @@ export function FaqForm({ open, onOpenChange, onSuccess }: FaqFormProps) {
     setSubmitting(true)
 
     try {
-      const res = await fetch('/api/faqs', {
-        method: 'POST',
+      const url = isEdit ? `/api/faqs/${initialData!.id}` : '/api/faqs'
+      const method = isEdit ? 'PUT' : 'POST'
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
 
       if (res.ok) {
-        setForm(initialForm)
+        setForm(emptyForm)
         onOpenChange(false)
         onSuccess()
       }
@@ -72,7 +95,7 @@ export function FaqForm({ open, onOpenChange, onSuccess }: FaqFormProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>新增常见问题</DialogTitle>
+          <DialogTitle>{isEdit ? '编辑常见问题' : '新增常见问题'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -13,12 +13,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
 import { CourseForm } from '@/components/admin/CourseForm'
 
 interface Course {
   id: string
   name: string
+  price: number
   priceDisplay: string
   description: string
   targetAudience: string
@@ -33,6 +33,7 @@ export default function CoursesPage() {
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null)
 
   const fetchCourses = useCallback(() => {
     fetch('/api/courses')
@@ -47,6 +48,22 @@ export default function CoursesPage() {
     fetchCourses()
   }, [fetchCourses])
 
+  function handleEdit(course: Course) {
+    setEditingCourse(course)
+    setShowForm(true)
+  }
+
+  async function handleDelete(id: string, name: string) {
+    if (!confirm(`确定删除课程「${name}」吗？`)) return
+    const res = await fetch(`/api/courses/${id}`, { method: 'DELETE' })
+    if (res.ok) fetchCourses()
+  }
+
+  function handleFormClose(open: boolean) {
+    setShowForm(open)
+    if (!open) setEditingCourse(null)
+  }
+
   return (
     <div>
       <div className="mb-6">
@@ -57,7 +74,7 @@ export default function CoursesPage() {
       </div>
 
       <div className="mb-4 flex justify-end">
-        <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => setShowForm(true)}>
+        <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => { setEditingCourse(null); setShowForm(true) }}>
           <Plus className="mr-1.5 h-4 w-4" />
           新增课程
         </Button>
@@ -126,10 +143,10 @@ export default function CoursesPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-blue-600" title="编辑">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-blue-600" title="编辑" onClick={() => handleEdit(course)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-red-600" title="删除">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-red-600" title="删除" onClick={() => handleDelete(course.id, course.name)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -148,7 +165,12 @@ export default function CoursesPage() {
         </div>
       )}
 
-      <CourseForm open={showForm} onOpenChange={setShowForm} onSuccess={fetchCourses} />
+      <CourseForm
+        open={showForm}
+        onOpenChange={handleFormClose}
+        onSuccess={fetchCourses}
+        initialData={editingCourse ?? undefined}
+      />
     </div>
   )
 }
