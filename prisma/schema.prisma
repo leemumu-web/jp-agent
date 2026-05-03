@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// 机构
+model Institution {
+  id          String   @id @default(cuid())
+  name        String
+  logoUrl     String?
+  description String?
+  welcomeMsg  String   @default("你好！请问你想了解什么课程？")
+  contactInfo String?
+  address     String?
+  aiPersonality String @default("friendly")
+  leadCapturePrompt String @default("为了更好地为你服务，方便留个微信或手机号吗？")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  courses     Course[]
+  faqs        FAQ[]
+  conversations Conversation[]
+  leads       Lead[]
+  adminUsers  AdminUser[]
+}
+
+/// 管理员
+model AdminUser {
+  id            String   @id @default(cuid())
+  institutionId String
+  username      String   @unique
+  passwordHash  String
+  role          String   @default("admin")
+  createdAt     DateTime @default(now())
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+}
+
+/// 课程
+model Course {
+  id            String   @id @default(cuid())
+  institutionId String
+  name          String
+  price         Int
+  priceDisplay  String
+  description   String
+  targetAudience String
+  duration      String
+  classSize     String?
+  schedule      String?
+  isFeatured    Boolean  @default(false)
+  tags          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  @@index([institutionId])
+}
+
+/// FAQ
+model FAQ {
+  id            String   @id @default(cuid())
+  institutionId String
+  question      String
+  answer        String
+  category      String
+  createdAt     DateTime @default(now())
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  @@index([institutionId, category])
+}
+
+/// 对话
+model Conversation {
+  id            String   @id @default(cuid())
+  institutionId String
+  visitorId     String
+  userAgent     String?
+  source        String?
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  messages      Message[]
+  lead          Lead?
+
+  @@index([institutionId, status])
+  @@index([visitorId])
+}
+
+/// 对话消息
+model Message {
+  id              String   @id @default(cuid())
+  conversationId  String
+  role            String
+  content         String
+  extractedInfo   String?
+  createdAt       DateTime @default(now())
+
+  conversation    Conversation @relation(fields: [conversationId], references: [id])
+
+  @@index([conversationId, createdAt])
+}
+
+/// 线索
+model Lead {
+  id              String   @id @default(cuid())
+  institutionId   String
+  conversationId  String   @unique
+
+  contactType     String?
+  contactValue    String?
+  name            String?
+  grade           String?
+  major           String?
+  targetExam      String?
+  province        String?
+  studyTimePerWeek String?
+  foundation      String?
+  budget          String?
+  trialInterest   Boolean?
+  otherNotes      String?
+
+  score           Int      @default(0)
+  scoreLevel      String   @default("low")
+  recommendedCourseId String?
+  recommendedCourseName String?
+  matchScore      Int?
+  summary         String?
+  followUpScript  String?
+
+  status          String   @default("new")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  institution     Institution  @relation(fields: [institutionId], references: [id])
+  conversation    Conversation @relation(fields: [conversationId], references: [id])
+
+  @@index([institutionId, score])
+  @@index([institutionId, status])
+  @@index([institutionId, createdAt])
+}
