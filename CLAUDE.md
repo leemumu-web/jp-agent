@@ -9,7 +9,7 @@
 - **框架:** Next.js 15 (App Router) + TypeScript
 - **样式:** Tailwind CSS + shadcn/ui
 - **数据库:** SQLite + Prisma ORM
-- **AI:** Claude API (Sonnet) via Anthropic SDK
+- **AI:** OpenAI SDK 兼容格式 (默认 DeepSeek，国内直连)
 - **流式输出:** SSE (Server-Sent Events)
 
 ## 关键命令
@@ -33,7 +33,7 @@ npm run build            # 构建项目
 
 ## 环境变量
 
-见 `.env.local`，需要配置 `ANTHROPIC_BASE_URL`、`ANTHROPIC_API_KEY`、`ANTHROPIC_MODEL`。
+见 `.env.local`，需要配置 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`OPENAI_MODEL`（默认 DeepSeek，兼容 OpenAI 格式）。
 
 ## 设计文档
 
@@ -45,4 +45,4 @@ npm run build            # 构建项目
 - 当前为单机构 demo，不做多租户 SaaS
 - 种子数据使用"专升本"场景
 - 留资表单支持微信或手机号
-- Claude API 通过本地代理 (127.0.0.1:3456) 访问
+- AI 使用 OpenAI 兼容 API 格式，默认 DeepSeek，国内直连无需代理

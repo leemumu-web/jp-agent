@@ -1,7 +1,9 @@
-import Anthropic from '@anthropic-ai/sdk'
+import OpenAI from 'openai'
 import type { UserProfile } from '@/types'
 
-const client = new Anthropic()
+const client = new OpenAI({
+  baseURL: process.env.OPENAI_BASE_URL || 'https://api.deepseek.com',
+})
 
 export async function generateFollowUpScript(params: {
   profile: UserProfile
@@ -12,8 +14,8 @@ export async function generateFollowUpScript(params: {
 }): Promise<string> {
   const { profile, summary, recommendedCourse, coursePrice, userName } = params
 
-  const response = await client.messages.create({
-    model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
+  const response = await client.chat.completions.create({
+    model: process.env.OPENAI_MODEL || 'deepseek-chat',
     max_tokens: 512,
     messages: [
       {
@@ -40,6 +42,5 @@ AI咨询摘要: ${summary}
     ],
   })
 
-  const block = response.content[0]
-  return block.type === 'text' ? block.text : ''
+  return response.choices[0]?.message?.content || ''
 }

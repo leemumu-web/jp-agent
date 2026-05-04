@@ -1,8 +1,10 @@
-import Anthropic from '@anthropic-ai/sdk'
+import OpenAI from 'openai'
 import { buildSystemPrompt } from './prompts'
 import type { ChatMessage } from '@/types'
 
-const client = new Anthropic()
+const client = new OpenAI({
+  baseURL: process.env.OPENAI_BASE_URL || 'https://api.deepseek.com',
+})
 
 interface StreamChatParams {
   messages: ChatMessage[]
@@ -35,25 +37,26 @@ export async function* streamChat(
 
   const systemPrompt = buildSystemPrompt({ institution, courses, faqs })
 
-  const stream = client.messages.stream({
-    model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
+  const stream = await client.chat.completions.create({
+    model: process.env.OPENAI_MODEL || 'deepseek-chat',
     max_tokens: 1024,
-    system: systemPrompt,
-    messages: messages.map((m) => ({
-      role: m.role as 'user' | 'assistant',
-      content: m.content,
-    })),
+    stream: true,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      ...messages.map((m) => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.content,
+      })),
+    ],
   })
 
   let fullContent = ''
 
-  for await (const event of stream) {
-    if (
-      event.type === 'content_block_delta' &&
-      event.delta.type === 'text_delta'
-    ) {
-      fullContent += event.delta.text
-      yield { type: 'text', content: event.delta.text }
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta?.content
+    if (delta) {
+      fullContent += delta
+      yield { type: 'text', content: delta }
     }
   }
 

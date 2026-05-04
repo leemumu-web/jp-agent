@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
+import OpenAI from 'openai'
 import { db } from '@/lib/db'
 import { calculateLeadScore } from '@/lib/ai/scorer'
 import { generateFollowUpScript } from '@/lib/ai/followup'
 import { mergeExtractedInfo } from '@/lib/ai/extractor'
 import type { UserProfile } from '@/types'
 
-const client = new Anthropic()
+const client = new OpenAI({
+  baseURL: process.env.OPENAI_BASE_URL || 'https://api.deepseek.com',
+})
 
 export async function POST(
   req: NextRequest,
@@ -79,8 +81,8 @@ export async function POST(
     .map((m) => m.content)
   let summary = ''
   try {
-    const summaryRes = await client.messages.create({
-      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
+    const summaryRes = await client.chat.completions.create({
+      model: process.env.OPENAI_MODEL || 'deepseek-chat',
       max_tokens: 200,
       messages: [
         {
@@ -89,8 +91,7 @@ export async function POST(
         },
       ],
     })
-    const textBlocks = summaryRes.content.filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    summary = textBlocks.map((b) => b.text).join('')
+    summary = summaryRes.choices[0]?.message?.content || ''
   } catch {
     summary = userMessages.slice(0, 3).join('；').slice(0, 200)
   }
