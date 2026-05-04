@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Search, Plus, Eye, Pencil, Trash2, MessageSquarePlus } from 'lucide-react'
+import { Search, Eye, Pencil, Trash2, MessageSquarePlus } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
@@ -122,11 +122,6 @@ export default function LeadsPage() {
             <SelectItem value="low">低意向</SelectItem>
           </SelectContent>
         </Select>
-
-        <Button className="bg-blue-600 hover:bg-blue-700 ml-auto">
-          <Plus className="mr-1.5 h-4 w-4" />
-          新增线索
-        </Button>
       </div>
 
       {/* 表格卡片 */}

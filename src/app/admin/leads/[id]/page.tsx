@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Copy, ArrowLeft, Check } from 'lucide-react'
+import { Copy, ArrowLeft, Check, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ScoreBadge, StatusBadge } from '@/components/admin/ScoreBadge'
+import { ScoreBadge } from '@/components/admin/ScoreBadge'
 import {
   scoreLevelLabelMap,
   statusLabelMap,
@@ -64,6 +64,7 @@ export default function LeadDetailPage({
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
   const [showConversation, setShowConversation] = useState(false)
+  const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
     params.then(({ id }) => {
@@ -82,6 +83,28 @@ export default function LeadDetailPage({
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     })
+  }
+
+  async function handleStatusChange(newStatus: string) {
+    if (!lead || updating) return
+    setUpdating(true)
+    try {
+      const res = await fetch(`/api/leads/${lead.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      })
+      if (res.ok) {
+        const updated = await res.json()
+        setLead({ ...lead, status: updated.status })
+      } else {
+        alert('状态更新失败，请重试')
+      }
+    } catch {
+      alert('网络错误，请重试')
+    } finally {
+      setUpdating(false)
+    }
   }
 
   if (loading) {
@@ -125,7 +148,20 @@ export default function LeadDetailPage({
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <StatusBadge status={lead.status} />
+          <div className="relative">
+            <select
+              value={lead.status}
+              disabled={updating}
+              onChange={(e) => handleStatusChange(e.target.value)}
+              className="appearance-none cursor-pointer rounded-md border border-gray-200 bg-white px-3 py-1.5 pr-8 text-sm font-medium text-gray-700 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+            >
+              <option value="new">待跟进</option>
+              <option value="contacted">已联系</option>
+              <option value="converted">已转化</option>
+              <option value="lost">无效线索</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          </div>
           <ScoreBadge score={lead.score} level={lead.scoreLevel} />
         </div>
       </div>
